@@ -35,3 +35,13 @@ export function formatDuration(min: number) {
 export function shortPlace(address: string) {
   return address.split(/ - |, /)[0] ?? address;
 }
+
+/** "31/08/2027" */
+export function formatFullDate(date: Date) {
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+/** Data local (sem fuso) no formato do Postgres: "2027-08-31" */
+export function toIsoDate(date: Date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

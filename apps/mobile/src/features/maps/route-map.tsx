@@ -12,42 +12,48 @@ const RIO_REGION = {
   longitudeDelta: 0.25,
 };
 
-/** Mapa com partida, pontos de passagem, chegada e a rota calculada. */
+export type MapPin = LatLng & { title: string; description?: string };
+
+/**
+ * Mapa com partida, pontos de passagem, chegada e a rota calculada.
+ * `extraMarkers` (ex.: pontos de embarque) não alteram o enquadramento,
+ * para o mapa não "pular" quando o usuário toca para escolher um ponto.
+ */
 export function RouteMap({
   origin,
   destination,
   waypoints = [],
   polyline,
   extraMarkers = [],
+  onMapPress,
   height = 220,
 }: {
   origin?: LatLng | null;
   destination?: LatLng | null;
   waypoints?: LatLng[];
   polyline?: string | null;
-  extraMarkers?: (LatLng & { title: string })[];
+  extraMarkers?: MapPin[];
+  onMapPress?: (point: LatLng) => void;
   height?: number;
 }) {
   const map = useRef<MapView>(null);
   const path = useMemo(() => (polyline ? decodePolyline(polyline) : []), [polyline]);
 
-  const points = useMemo(() => {
-    const pins = [origin, ...waypoints, destination, ...extraMarkers].filter(
-      (p): p is LatLng => !!p,
-    );
+  const routePoints = useMemo(() => {
+    const pins = [origin, ...waypoints, destination].filter((p): p is LatLng => !!p);
     return [...pins.map((p) => ({ latitude: p.lat, longitude: p.lng })), ...path];
-  }, [origin, destination, waypoints, extraMarkers, path]);
+  }, [origin, destination, waypoints, path]);
 
   useEffect(() => {
-    if (points.length === 0) return;
+    if (routePoints.length === 0) return;
     const t = setTimeout(() => {
-      map.current?.fitToCoordinates(points, {
+      map.current?.fitToCoordinates(routePoints, {
         edgePadding: { top: 40, right: 40, bottom: 40, left: 40 },
         animated: true,
       });
     }, 300);
     return () => clearTimeout(t);
-  }, [points]);
+  }, [routePoints]);
 
   return (
     <View style={[styles.wrapper, { height }]}>
@@ -56,6 +62,11 @@ export function RouteMap({
         style={StyleSheet.absoluteFill}
         initialRegion={RIO_REGION}
         toolbarEnabled={false}
+        onPress={(e) => {
+          if (!onMapPress || e.nativeEvent.action === 'marker-press') return;
+          const { latitude, longitude } = e.nativeEvent.coordinate;
+          onMapPress({ lat: latitude, lng: longitude });
+        }}
       >
         {path.length > 1 && (
           <Polyline coordinates={path} strokeColor={colors.primary} strokeWidth={4} />
@@ -84,9 +95,10 @@ export function RouteMap({
         )}
         {extraMarkers.map((m, i) => (
           <Marker
-            key={`x${i}`}
+            key={`x${i}-${m.lat},${m.lng}`}
             coordinate={{ latitude: m.lat, longitude: m.lng }}
             title={m.title}
+            description={m.description}
             pinColor="green"
           />
         ))}

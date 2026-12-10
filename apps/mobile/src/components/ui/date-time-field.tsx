@@ -1,23 +1,28 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { formatDateTime } from '@/features/rides/format';
+import { formatDateTime, formatFullDate } from '@/features/rides/format';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { Text } from './text';
 
-/** Data + hora. No Android abre o seletor nativo em duas etapas (data, depois hora). */
+/**
+ * Data + hora (ou só data, com mode="date").
+ * No Android abre o seletor nativo em duas etapas (data, depois hora).
+ */
 export function DateTimeField({
   label,
   value,
   onChange,
   minimumDate,
   error,
+  mode = 'datetime',
 }: {
   label: string;
   value: Date | null;
   onChange: (date: Date) => void;
   minimumDate?: Date;
   error?: string;
+  mode?: 'datetime' | 'date';
 }) {
   const openAndroid = () => {
     const base = value ?? new Date(Date.now() + 60 * 60 * 1000);
@@ -27,6 +32,7 @@ export function DateTimeField({
       minimumDate,
       onChange: (event, date) => {
         if (event.type !== 'set' || !date) return;
+        if (mode === 'date') return onChange(date);
         DateTimePickerAndroid.open({
           value: base,
           mode: 'time',
@@ -53,15 +59,25 @@ export function DateTimeField({
           onPress={openAndroid}
           style={[styles.box, !!error && { borderColor: colors.danger }]}
         >
-          <MaterialCommunityIcons name="calendar-clock" size={20} color={colors.primary} />
+          <MaterialCommunityIcons
+            name={mode === 'date' ? 'calendar' : 'calendar-clock'}
+            size={20}
+            color={colors.primary}
+          />
           <Text color={value ? colors.text : colors.textMuted}>
-            {value ? formatDateTime(value) : 'Escolher data e horário'}
+            {value
+              ? mode === 'date'
+                ? formatFullDate(value)
+                : formatDateTime(value)
+              : mode === 'date'
+                ? 'Escolher data'
+                : 'Escolher data e horário'}
           </Text>
         </Pressable>
       ) : (
         <DateTimePicker
           value={value ?? new Date()}
-          mode="datetime"
+          mode={mode}
           minimumDate={minimumDate}
           onChange={(_e, d) => d && onChange(d)}
         />

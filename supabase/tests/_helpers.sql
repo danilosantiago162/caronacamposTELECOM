@@ -59,3 +59,16 @@ $$;
 
 grant usage on schema tests to authenticated;
 grant execute on all functions in schema tests to authenticated;
+
+-- RG enviado (status configurável) — exigido para solicitar vaga.
+create or replace function tests.give_rg(_user_id uuid, _status public.doc_status default 'aprovado')
+returns void
+language plpgsql
+as $$
+begin
+  insert into public.documents (user_id, type, storage_path, status, rejection_reason)
+  values (_user_id, 'rg', _user_id || '/rg-' || gen_random_uuid(), _status,
+          case when _status = 'rejeitado' then 'Ilegível' end);
+end;
+$$;
+grant execute on all functions in schema tests to authenticated;

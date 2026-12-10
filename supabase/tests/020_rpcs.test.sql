@@ -12,6 +12,7 @@ insert into ids values
   ('admin', tests.create_user('admin.rpc@ufrj.br', 'Ana Admin'));
 insert into public.user_roles (user_id, role) select v, 'admin' from ids where k = 'admin';
 select tests.approve_driver((select v from ids where k = 'driver'));
+select tests.give_rg(v) from ids where k in ('p1', 'p2');
 
 insert into public.campuses (id, name, short_name, address, lat, lng)
   values ('00000000-0000-0000-0000-0000000000c2', 'Campus Teste RPC', 'Teste', 'Fundão', -22.86, -43.23);

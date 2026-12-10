@@ -53,10 +53,12 @@ insert into public.user_roles (user_id, role) values
 on conflict do nothing;
 
 -- ---------- Documentos ----------
--- Arquivos não existem no Storage (são só registros); a pré-visualização no admin mostrará "arquivo não encontrado".
+-- Os arquivos (imagens de exemplo) são enviados ao Storage pelo scripts/db-seed.mjs depois deste SQL.
+-- Versões antigas do seed usavam .jpg sem arquivo: remove esses registros.
+delete from public.documents where storage_path like '%/seed-%.jpg';
 -- Condutores aprovados: Lucas, Marina, Rafael. Pendente na fila do admin: Bruno.
 insert into public.documents (user_id, type, storage_path, status, semester_ref, valid_until, reviewed_by, reviewed_at)
-select u.id, t.type::public.doc_type, u.id || '/seed-' || t.type || '.jpg', 'aprovado',
+select u.id, t.type::public.doc_type, u.id || '/seed-' || t.type || '.png', 'aprovado',
   case when t.type = 'enrollment' then '2026.2' end,
   case when t.type = 'enrollment' then public.today_br() + 120 end,
   '20000000-0000-0000-0000-000000000001', now()
@@ -68,12 +70,18 @@ on conflict (storage_path) do update set valid_until = excluded.valid_until;
 
 insert into public.documents (user_id, type, storage_path)
 select '20000000-0000-0000-0000-000000000005', t.type::public.doc_type,
-  '20000000-0000-0000-0000-000000000005/seed-' || t.type || '.jpg'
+  '20000000-0000-0000-0000-000000000005/seed-' || t.type || '.png'
 from (values ('rg'), ('cnh'), ('enrollment')) as t(type)
-on conflict (storage_path) do nothing;
+-- reaplicar o seed devolve os documentos do Bruno para a fila do admin
+on conflict (storage_path) do update set status = 'pendente', rejection_reason = null, semester_ref = null,
+  valid_until = null, reviewed_by = null, reviewed_at = null;
+delete from public.user_roles where user_id = '20000000-0000-0000-0000-000000000005' and role = 'driver';
 
+-- Passageiros com RG aprovado (exigido para solicitar vaga): Júlia e João.
 insert into public.documents (user_id, type, storage_path, status, reviewed_by, reviewed_at)
-values ('20000000-0000-0000-0000-000000000006', 'rg', '20000000-0000-0000-0000-000000000006/seed-rg.jpg',
+values ('20000000-0000-0000-0000-000000000006', 'rg', '20000000-0000-0000-0000-000000000006/seed-rg.png',
+        'aprovado', '20000000-0000-0000-0000-000000000001', now()),
+       ('20000000-0000-0000-0000-000000000007', 'rg', '20000000-0000-0000-0000-000000000007/seed-rg.png',
         'aprovado', '20000000-0000-0000-0000-000000000001', now())
 on conflict (storage_path) do nothing;
 
@@ -90,7 +98,7 @@ insert into public.vehicles (id, owner_id, plate, brand, model, color) values
   ('30000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000004', 'RAF7C56', 'Chevrolet', 'Onix', 'Preto')
 on conflict (id) do nothing;
 
--- ---------- Caronas (amanhã, horário de Brasília) ----------
+-- ---------- Caronas (amanhã, horário de Brasília; a 5ª sai logo após o seed) ----------
 -- Reaplicar o seed reseta status/vagas e apaga solicitações/mensagens das caronas de exemplo.
 delete from public.ride_requests where ride_id::text like '40000000-%';
 
@@ -117,7 +125,13 @@ values
    'volta', '10000000-0000-0000-0000-000000000001', 'Tijuca',
    'Centro de Tecnologia (CT) - Cidade Universitária', -22.8622, -43.2294,
    'Praça Afonso Pena - Tijuca, Rio de Janeiro', -22.9205, -43.2245,
-   14.8, 35, ((public.today_br() + 1) + time '18:10') at time zone 'America/Sao_Paulo', 3, 3, 600, 'aberta')
+   14.8, 35, ((public.today_br() + 1) + time '18:10') at time zone 'America/Sao_Paulo', 3, 3, 600, 'aberta'),
+  -- Saindo 40 min depois do seed: serve para testar "Iniciar"/"Concluir" (rode pnpm db:seed antes).
+  ('40000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000001',
+   'volta', '10000000-0000-0000-0000-000000000001', 'Tijuca',
+   'Centro de Tecnologia (CT) - Cidade Universitária', -22.8622, -43.2294,
+   'Praça Saens Peña - Tijuca, Rio de Janeiro', -22.9246, -43.2327,
+   15.2, 34, now() + interval '40 minutes', 3, 3, 600, 'aberta')
 on conflict (id) do update set
   departure_at = excluded.departure_at, seats_available = excluded.seats_total, status = 'aberta',
   cancel_reason = null, started_at = null, completed_at = null, canceled_at = null;
@@ -148,6 +162,13 @@ insert into public.ride_requests (id, ride_id, passenger_id, pickup_address, pic
   ('50000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000007',
    'Praça Varnhagen - Tijuca', -22.9269, -43.2369, 600, 'aceita', now());
 update public.rides set seats_available = 3 where id = '40000000-0000-0000-0000-000000000003';
+
+-- Lucas: carona que sai em 40 min com João confirmado -> 2 vagas
+insert into public.ride_requests (id, ride_id, passenger_id, pickup_address, pickup_lat, pickup_lng,
+  price_cents, status, accepted_at) values
+  ('50000000-0000-0000-0000-000000000005', '40000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000007',
+   'Rua Haddock Lobo, 100 - Tijuca', -22.9180, -43.2170, 600, 'aceita', now());
+update public.rides set seats_available = 2 where id = '40000000-0000-0000-0000-000000000005';
 
 insert into public.messages (request_id, sender_id, body, created_at) values
   ('50000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000007', 'Oi Lucas! Posso embarcar na praça às 7h20?', now() - interval '10 minutes');

@@ -1,21 +1,37 @@
 import { formatCents } from '@carona/shared';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { Badge, Banner, Button, Card, Text } from '@/components/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Badge, Banner, Button, Card, ReasonDialog, Text } from '@/components/ui';
 import { useUserId } from '@/features/auth/session';
 import { RouteMap } from '@/features/maps/route-map';
 import { Avatar } from '@/features/profile/components/avatar';
+import {
+  useCancelRide,
+  useDriverInbox,
+  useMyRequestForRide,
+  useRequestsRealtime,
+} from '@/features/requests/api';
+import { DriverInbox } from '@/features/requests/components/driver-inbox';
+import { MyRequestCard } from '@/features/requests/components/my-request-card';
 import { useRide, useRidesRealtime } from '@/features/rides/api';
+import { RideLifecycleCard } from '@/features/rides/components/ride-lifecycle-card';
 import { formatDay, formatDuration, formatTime, rideStatusUi } from '@/features/rides/format';
 import { toUserMessage } from '@/lib/errors';
 import { colors, spacing } from '@/theme/tokens';
 
 export default function RideDetailScreen() {
   useRidesRealtime();
+  useRequestsRealtime();
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = useUserId();
   const ride = useRide(id);
+  const isDriver = !!ride.data && ride.data.driver_id === userId;
+  const inbox = useDriverInbox(id, isDriver);
+  const myRequest = useMyRequestForRide(ride.data && !isDriver ? id : undefined);
+  const cancelRide = useCancelRide();
+  const [cancellingRide, setCancellingRide] = useState(false);
 
   if (ride.isPending) return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   if (ride.isError || !ride.data) {
@@ -34,8 +50,18 @@ export default function RideDetailScreen() {
   const r = ride.data;
   const date = new Date(r.departure_at);
   const status = rideStatusUi[r.status];
-  const isDriver = r.driver_id === userId;
   const origin = { lat: r.origin_lat, lng: r.origin_lng };
+  const req = myRequest.data;
+  const hasActiveRequest = req?.status === 'pendente' || req?.status === 'aceita';
+  // Condutor vê no mapa os embarques pendentes e confirmados.
+  const pickups = (inbox.data ?? [])
+    .filter((x) => x.status === 'pendente' || x.status === 'aceita')
+    .map((x) => ({
+      lat: x.pickup_lat,
+      lng: x.pickup_lng,
+      title: x.passenger_name.split(' ')[0] ?? 'Passageiro',
+      description: x.pickup_address,
+    }));
   const destination = { lat: r.destination_lat, lng: r.destination_lng };
   const stops = [
     { label: r.origin_address, kind: 'Partida' as const },
@@ -44,12 +70,25 @@ export default function RideDetailScreen() {
   ];
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={ride.isRefetching}
+          onRefresh={() => {
+            void ride.refetch();
+            void inbox.refetch();
+            void myRequest.refetch();
+          }}
+        />
+      }
+    >
       <RouteMap
         origin={origin}
         destination={destination}
         waypoints={r.waypoints.map((w) => ({ lat: w.lat, lng: w.lng }))}
         polyline={r.route_polyline}
+        extraMarkers={pickups}
         height={240}
       />
 
@@ -139,20 +178,63 @@ export default function RideDetailScreen() {
         )}
       </Card>
 
-      {isDriver ? (
-        <Banner
-          tone="info"
-          message="Esta é a sua carona. A gestão das solicitações chega na próxima etapa."
+      {isDriver && inbox.data && (
+        <RideLifecycleCard
+          ride={r}
+          acceptedCount={
+            inbox.data.filter((x) => x.status === 'aceita' || x.status === 'concluida').length
+          }
+          pendingCount={inbox.data.filter((x) => x.status === 'pendente').length}
         />
-      ) : (
-        r.status === 'aberta' && (
-          <>
-            <Button title="Solicitar vaga" disabled />
-            <Text variant="caption" color={colors.textMuted} style={styles.center}>
-              A solicitação de vaga com ponto de embarque chega na próxima etapa.
-            </Text>
-          </>
-        )
+      )}
+
+      {isDriver && (
+        <>
+          <Text variant="heading">{r.status === 'concluida' ? 'Passageiros' : 'Solicitações'}</Text>
+          {inbox.isPending && <ActivityIndicator color={colors.primary} />}
+          {inbox.isError && <Banner tone="error" message={toUserMessage(inbox.error)} />}
+          {inbox.data && (
+            <DriverInbox
+              requests={inbox.data}
+              canManage={r.status === 'aberta' || r.status === 'lotada'}
+            />
+          )}
+          {(r.status === 'aberta' || r.status === 'lotada') && (
+            <Button
+              variant="danger"
+              title="Cancelar carona"
+              onPress={() => setCancellingRide(true)}
+            />
+          )}
+          <ReasonDialog
+            visible={cancellingRide}
+            title="Cancelar carona?"
+            description="Todos os passageiros com solicitação ativa serão avisados com o motivo."
+            suggestions={['Imprevisto', 'Carro com problema', 'Mudança de horário']}
+            confirmLabel="Cancelar carona"
+            loading={cancelRide.isPending}
+            error={cancelRide.isError ? toUserMessage(cancelRide.error) : null}
+            onConfirm={(reason) =>
+              cancelRide.mutate(
+                { rideId: r.id, reason },
+                { onSuccess: () => setCancellingRide(false) },
+              )
+            }
+            onClose={() => {
+              cancelRide.reset();
+              setCancellingRide(false);
+            }}
+          />
+        </>
+      )}
+
+      {!isDriver && req && <MyRequestCard request={req} rideStatus={r.status} />}
+
+      {!isDriver && !hasActiveRequest && r.status === 'aberta' && r.seats_available > 0 && (
+        <Button
+          title={req ? 'Solicitar vaga novamente' : 'Solicitar vaga'}
+          onPress={() => router.push({ pathname: '/rides/[id]/request', params: { id: r.id } })}
+        />
       )}
     </ScrollView>
   );

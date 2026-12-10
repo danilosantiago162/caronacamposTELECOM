@@ -3,13 +3,21 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet } from 'react
 import { ScreenHeader } from '@/components/layout/screen-header';
 import { Banner, Button, Card, Text } from '@/components/ui';
 import { useDriverStatus } from '@/features/documents/api';
-import { useMyOfferedRides } from '@/features/rides/api';
+import { useMyOfferedRides, type OfferedRide } from '@/features/rides/api';
+import { useRequestsRealtime } from '@/features/requests/api';
 import { RideCard } from '@/features/rides/components/ride-card';
 import { useMyVehicles } from '@/features/vehicles/api';
 import { toUserMessage } from '@/lib/errors';
 import { colors, spacing } from '@/theme/tokens';
 
+function offerSubtitle(r: OfferedRide) {
+  const pending = r.requests.filter((q) => q.status === 'pendente').length;
+  const occupied = `${r.seats_total - r.seats_available}/${r.seats_total} ocupadas`;
+  return pending > 0 ? `${occupied} · ${pending} pendente${pending > 1 ? 's' : ''}` : occupied;
+}
+
 export default function OfferScreen() {
+  useRequestsRealtime();
   const driver = useDriverStatus();
   const vehicles = useMyVehicles();
   const rides = useMyOfferedRides();
@@ -83,7 +91,7 @@ export default function OfferScreen() {
             seatsAvailable={r.seats_available}
             status={r.status}
             onPress={() => router.push({ pathname: '/rides/[id]', params: { id: r.id } })}
-            subtitle={`${r.seats_total - r.seats_available}/${r.seats_total} ocupadas · ${r.vehicle?.model ?? ''}`}
+            subtitle={offerSubtitle(r)}
           />
         ))}
 

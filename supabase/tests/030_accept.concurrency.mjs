@@ -31,6 +31,7 @@ export default async function run({ connectionString, helpers, pg }) {
       await one(`select tests.create_user($1, 'Concorrência P2') as id`, [`cc.p2.${tag}@ufrj.br`])
     ).id;
     await admin.query(`select tests.approve_driver($1)`, [created.driver]);
+    await admin.query(`select tests.give_rg($1), tests.give_rg($2)`, [created.p1, created.p2]);
     created.campus = (
       await one(
         `insert into public.campuses (name, short_name, address, lat, lng)

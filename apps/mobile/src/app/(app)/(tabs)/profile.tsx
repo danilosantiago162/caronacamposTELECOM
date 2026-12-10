@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ScreenHeader } from '@/components/layout/screen-header';
 import { ActionSheet, Badge, Banner, Button, Card, ListItem, Text } from '@/components/ui';
+import { useAdminDocuments, useIsAdmin } from '@/features/admin/api';
 import { signOut } from '@/features/auth/api';
 import { useDriverStatus } from '@/features/documents/api';
 import { useMyPrivateProfile, useMyProfile, useUploadAvatar } from '@/features/profile/api';
@@ -33,6 +34,7 @@ export default function ProfileScreen() {
   const vehicles = useMyVehicles();
   const uploadAvatar = useUploadAvatar();
   const logout = useMutation({ mutationFn: signOut });
+  const isAdmin = useIsAdmin();
   const [photoSheet, setPhotoSheet] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
 
@@ -146,6 +148,8 @@ export default function ProfileScreen() {
           />
         </Card>
 
+        {isAdmin && <AdminMenu />}
+
         {logout.isError && <Banner tone="error" message={toUserMessage(logout.error)} />}
         <Button
           variant="danger"
@@ -162,6 +166,41 @@ export default function ProfileScreen() {
         onSelect={changePhoto}
         onClose={() => setPhotoSheet(false)}
       />
+    </>
+  );
+}
+
+/** Atalhos de moderação (só para admins). */
+function AdminMenu() {
+  const pending = useAdminDocuments('pendente');
+  const count = pending.data?.length ?? 0;
+  return (
+    <>
+      <Text variant="overline" color={colors.textMuted}>
+        ADMINISTRAÇÃO
+      </Text>
+      <Card style={styles.menu}>
+        <ListItem
+          icon="file-document-check"
+          title="Validar documentos"
+          subtitle={
+            pending.isPending
+              ? 'Carregando…'
+              : count > 0
+                ? `${count} aguardando análise`
+                : 'Nenhum pendente'
+          }
+          right={count > 0 ? <Badge label={String(count)} tone="warning" /> : undefined}
+          onPress={() => router.push('/admin/documents')}
+        />
+        <View style={styles.separator} />
+        <ListItem
+          icon="account-group"
+          title="Usuários"
+          subtitle="Buscar, ver documentos e suspender"
+          onPress={() => router.push('/admin/users')}
+        />
+      </Card>
     </>
   );
 }

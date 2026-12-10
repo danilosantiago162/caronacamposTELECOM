@@ -16,7 +16,7 @@ export function useMyOfferedRides() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('rides')
-        .select(RIDE_LIST_SELECT)
+        .select(`${RIDE_LIST_SELECT}, requests:ride_requests(status)`)
         .eq('driver_id', userId)
         .order('departure_at', { ascending: false })
         .limit(50);
@@ -124,3 +124,21 @@ export function useRidesRealtime() {
     };
   }, [qc]);
 }
+
+/** Ciclo da carona pelo condutor: iniciar (até 1h antes da saída) e concluir. */
+function useRideTransition(rpc: 'start_ride' | 'complete_ride') {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (rideId: string) => {
+      const { error } = await supabase.rpc(rpc, { _ride_id: rideId });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.rides });
+      qc.invalidateQueries({ queryKey: queryKeys.requests });
+      qc.invalidateQueries({ queryKey: queryKeys.conversations });
+    },
+  });
+}
+export const useStartRide = () => useRideTransition('start_ride');
+export const useCompleteRide = () => useRideTransition('complete_ride');

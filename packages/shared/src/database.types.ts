@@ -610,6 +610,49 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_documents: {
+        Args: {
+          _document_id?: string
+          _status?: Database["public"]["Enums"]["doc_status"]
+          _user_id?: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          rejection_reason: string
+          reviewed_at: string
+          reviewer_name: string
+          semester_ref: string
+          status: Database["public"]["Enums"]["doc_status"]
+          storage_path: string
+          type: Database["public"]["Enums"]["doc_type"]
+          user_avatar_path: string
+          user_course: string
+          user_email: string
+          user_id: string
+          user_name: string
+          user_suspended: boolean
+          valid_until: string
+        }[]
+      }
+      admin_get_user: {
+        Args: { _user_id: string }
+        Returns: {
+          avatar_path: string
+          can_publish: boolean
+          course: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          phone: string
+          requests_made: number
+          rides_offered: number
+          roles: Database["public"]["Enums"]["app_role"][]
+          suspended_at: string
+          suspended_reason: string
+        }[]
+      }
       admin_list_users: {
         Args: { _search?: string }
         Returns: {
@@ -778,6 +821,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      has_pending_document: {
+        Args: {
+          _type: Database["public"]["Enums"]["doc_type"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       has_request_on_ride: { Args: { _ride_id: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -793,7 +843,32 @@ export type Database = {
       }
       is_ride_driver: { Args: { _ride_id: string }; Returns: boolean }
       is_suspended: { Args: { _user_id: string }; Returns: boolean }
+      latest_rg_status: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["doc_status"]
+      }
       mark_messages_read: { Args: { _request_id: string }; Returns: number }
+      my_conversations: {
+        Args: { _request_id?: string }
+        Returns: {
+          can_send: boolean
+          departure_at: string
+          destination_address: string
+          i_am_driver: boolean
+          last_at: string
+          last_body: string
+          last_sender_id: string
+          origin_address: string
+          other_avatar_path: string
+          other_id: string
+          other_name: string
+          request_id: string
+          request_status: Database["public"]["Enums"]["request_status"]
+          ride_id: string
+          ride_status: Database["public"]["Enums"]["ride_status"]
+          unread_count: number
+        }[]
+      }
       my_driver_status: { Args: Record<PropertyKey, never>; Returns: Json }
       publish_ride: {
         Args: {
@@ -852,6 +927,26 @@ export type Database = {
           _ride_id: string
         }
         Returns: string
+      }
+      ride_requests_for_driver: {
+        Args: { _ride_id: string }
+        Returns: {
+          accepted_at: string
+          cancel_reason: string
+          created_at: string
+          id: string
+          passenger_avatar_path: string
+          passenger_course: string
+          passenger_id: string
+          passenger_name: string
+          passenger_rg_status: Database["public"]["Enums"]["doc_status"]
+          pickup_address: string
+          pickup_lat: number
+          pickup_lng: number
+          price_cents: number
+          reject_reason: string
+          status: Database["public"]["Enums"]["request_status"]
+        }[]
       }
       start_ride: {
         Args: { _ride_id: string }

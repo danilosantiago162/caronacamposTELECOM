@@ -6,6 +6,7 @@ export * from './card';
 export * from './chip-select';
 export * from './date-time-field';
 export * from './list-item';
+export * from './reason-dialog';
 export * from './segmented-control';
 export * from './stepper';
 export * from './text';
