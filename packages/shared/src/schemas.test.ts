@@ -66,3 +66,34 @@ describe('publicar carona', () => {
     ).toBe(false);
   });
 });
+
+describe('formulários', () => {
+  it('consumo aceita vírgula e usa 10 km/L por padrão', async () => {
+    const { vehicleSchema } = await import('./index');
+    const base = { plate: 'abc1d23', brand: 'Fiat', model: 'Argo', color: 'Prata' };
+    expect(vehicleSchema.parse({ ...base, kmPerLiter: '12,5' }).kmPerLiter).toBe(12.5);
+    expect(vehicleSchema.parse(base).kmPerLiter).toBe(10);
+    expect(vehicleSchema.safeParse({ ...base, kmPerLiter: 'abc' }).success).toBe(false);
+  });
+  it('telefone aceita máscara e pode ficar vazio', async () => {
+    const { profileFormSchema } = await import('./index');
+    const base = { fullName: 'Ana Teste', address: 'Rua A, 100' };
+    expect(profileFormSchema.parse({ ...base, phone: '(21) 99999-0000' }).phone).toBe(
+      '21999990000',
+    );
+    expect(profileFormSchema.safeParse({ ...base, phone: '' }).success).toBe(true);
+    expect(profileFormSchema.safeParse({ ...base, phone: '123' }).success).toBe(false);
+  });
+});
+
+describe('polyline', () => {
+  it('decodifica o exemplo da documentação do Google', async () => {
+    const { decodePolyline } = await import('./index');
+    // https://developers.google.com/maps/documentation/utilities/polylinealgorithm
+    expect(decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@')).toEqual([
+      { latitude: 38.5, longitude: -120.2 },
+      { latitude: 40.7, longitude: -120.95 },
+      { latitude: 43.252, longitude: -126.453 },
+    ]);
+  });
+});

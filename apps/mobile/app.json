@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Carona UFRJ",
+    "slug": "carona-ufrj",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "caronaufrj",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "br.ufrj.carona",
+      "adaptiveIcon": {
+        "backgroundColor": "#1B2A4E",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "ios": {
+      "bundleIdentifier": "br.ufrj.carona"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1B2A4E",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      "expo-sqlite",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Carona UFRJ precisa acessar suas fotos para você enviar a foto de perfil e documentos.",
+          "cameraPermission": "O Carona UFRJ precisa da câmera para você fotografar seus documentos e a foto de perfil."
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ],
+    "experiments": {
+      "reactCompiler": true
+    }
+  }
+}

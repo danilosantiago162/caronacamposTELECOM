@@ -16,17 +16,20 @@
     "db:push": "node scripts/supabase.mjs db push --yes",
     "db:test": "node scripts/db-test.mjs",
     "db:seed": "node scripts/db-seed.mjs",
-    "db:types": "node scripts/supabase.mjs gen types"
+    "db:types": "node scripts/supabase.mjs gen types",
+    "db:test:storage": "node --env-file=apps/mobile/.env scripts/storage-test.mjs",
+    "maps:smoke": "node --env-file=apps/mobile/.env scripts/maps-smoke-test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
     "eslint": "^9.17.0",
     "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^15.14.0",
     "pg": "^8.23.1",
     "prettier": "^3.4.2",
     "turbo": "^2.3.3",
-    "typescript": "~5.8.3",
+    "typescript": "~6.0.3",
     "typescript-eslint": "^8.19.0"
   }
 }

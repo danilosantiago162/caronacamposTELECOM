@@ -1,8 +1,9 @@
 // @ts-check
 import js from '@eslint/js';
-import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
@@ -15,6 +16,7 @@ export default tseslint.config(
       '**/ios/**',
       'packages/shared/src/database.types.ts',
       'supabase/functions/**',
+      'apps/mobile/expo-env.d.ts',
     ],
   },
   js.configs.recommended,
@@ -26,6 +28,16 @@ export default tseslint.config(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+    },
+  },
+  {
+    files: ['apps/mobile/**/*.{ts,tsx}'],
+    ...reactHooks.configs.flat.recommended,
+    languageOptions: { globals: { __DEV__: 'readonly' } },
+    rules: {
+      ...reactHooks.configs.flat.recommended.rules,
+      // require() de imagens é o padrão do Metro
+      '@typescript-eslint/no-require-imports': 'off',
     },
   },
   prettier,
