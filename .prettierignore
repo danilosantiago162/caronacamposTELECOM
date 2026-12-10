@@ -1,0 +1,7 @@
+node_modules
+pnpm-lock.yaml
+.expo
+.turbo
+dist
+packages/shared/src/database.types.ts
+supabase/.temp
